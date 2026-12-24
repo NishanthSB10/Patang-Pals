@@ -9,7 +9,7 @@ test('same keys, same world, also from a copy', () => {
   const a = newWorld(3), bots = [0, 1, 2].map(() => new Bot()); let b = cloneWorld(a); for (let i = 0; i < 4000; i++) { const k = [0, 1, 2].map(s => (i % 90 < 8 ? 16 : 0) | bots[s].think(a, s)); step(a, k); step(b, k); if (i % 500 === 0) b = cloneWorld(b); } assert.deepEqual(a, b);
 });
 test('the first wide gap needs the wind', () => {
-  for (const lift of [0, B.A]) { const w = newWorld(2); w.cp = 1; for (let i = 0; i < 60; i++) step(w, [0, 0]); const [r, k] = w.bodies; r.x = 46.8; r.y = 1.8; k.x = 50; k.y = 10; let j = false; for (let i = 0; i < 400 && w.phase === 'play' && !(r.ground && r.x > 66); i++) { j ||= r.x > 51.4; step(w, [B.RIGHT | (j ? B.A : 0), B.RIGHT | B.UP | (j ? lift : 0)]); } assert.equal(r.ground && r.x > 67, !!lift, `lift ${lift}: ${w.phase} at ${r.x.toFixed(1)}`); }
+  for (const lift of [0, B.A]) { const w = newWorld(2); w.cp = 1; for (let i = 0; i < 60; i++) step(w, [0, 0]); const [r, k] = w.bodies; r.x = 46.8; r.y = 1.8; k.x = 48.5; k.y = 9; let j = false; for (let i = 0; i < 400 && w.phase === 'play' && !(r.ground && r.x > 66); i++) { j ||= r.x > 51.4; step(w, [B.RIGHT | (j ? B.A : 0), B.RIGHT | B.UP | (j && r.x < 63 ? lift : 0)]); } assert.equal(r.ground && r.x > 67, !!lift, `lift ${lift}: ${w.phase} at ${r.x.toFixed(1)}`); }
 });
 test('standing still lets the kite sink, running keeps it up', () => {
   const y = [false, true].map(run => { const w = newWorld(2); for (let i = 0; i < 200; i++) step(w, [run ? (Math.floor(i / 40) % 2 ? B.LEFT : B.RIGHT) : 0, 0]); return w.bodies[1].y; }); assert.ok(y[1] > y[0] + 2, `still ${y[0].toFixed(1)}, running ${y[1].toFixed(1)}`);

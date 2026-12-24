@@ -3,10 +3,10 @@ import { LEVELS, crowAt, type Level } from './level';
 import { BTN, DT, HAND, K_R, R_H, R_HALF, type Body, type Cause, type GameEvent, type Input, type World } from './types';
 
 export const RUN = { max: 8.6, accel: 62, brake: 80, air: 30, jump: 11.8, up: 24, cut: 58, down: 34, hang: 25, fall: 23, coyote: 0.1, buffer: 0.13 };
-export const KITE = { steer: 34, drag: 2.35, g: 10, lift: 40, eff: [0, 0.97, 0.6], drain: 0.42, drainFree: 0.11, fill: 0.62, idle: 0.1, dive: 46, min: 3.2, max: 11, rest: 8.5, reel: 7.5, pay: 10 };
+export const KITE = { steer: 34, drag: 2.35, g: 10, lift: 40, eff: [0, 0.96, 0.68], drain: 0.47, drainFree: 0.11, fill: 0.62, idle: 0.1, dive: 46, min: 3, max: 9, rest: 7, reel: 7.5, pay: 10 };
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), approach = (x: number, to: number, d: number) => (x < to ? Math.min(to, x + d) : Math.max(to, x - d));
 
-const body = (x: number, y: number): Body => ({ x, y, vx: 0, vy: 0, btn: 0, prev: 0, face: 1, ground: false, coyote: 0, buf: 0, air: 0, wall: 0, hang: 0, len: KITE.rest, wind: 1, stun: 0, tangle: 0, dive: 0, lift: 0, taut: 0, pull: 0, speed: 0, near: 0 });
+const body = (x: number, y: number): Body => ({ x, y, vx: 0, vy: 0, btn: 0, prev: 0, face: 1, ground: false, coyote: 0, buf: 0, air: 0, wall: 0, hang: 0, len: KITE.rest, wind: 1, stun: 0, tangle: 0, dive: 0, lift: 0, taut: 0, pull: 0, speed: 0, near: 0, load: 0 });
 export function newWorld(players: number, level = 0): World {
   const kites = Math.max(1, players - 1), w: World = { tick: 0, phase: 'ready', phaseT: 0, level, who: [], bodies: [], cp: 0, time: 0, falls: [0, 0, 0], sweets: 0, got: [0, 0], lastCause: 'runner', lastWho: 0, rng: 1 };
   for (let i = 0; i <= kites; i++) { w.who.push(i); w.bodies.push(body(0, 0)); } place(w); return w;
@@ -14,7 +14,7 @@ export function newWorld(players: number, level = 0): World {
 /** Everybody back to the checkpoint. */
 export function place(w: World) {
   const [x, y] = LEVELS[w.level].checkpoints[w.cp], n = w.bodies.length;
-  w.bodies.forEach((b, i) => { const k = i ? body(x + (n === 2 ? 3.4 : i === 1 ? 1.4 : 4.8), y + (i === 2 ? 7 : 8)) : body(x, y); k.btn = b.btn; k.prev = b.prev; if (!i) k.ground = true; Object.assign(b, k); });
+  w.bodies.forEach((b, i) => { const k = i ? body(x + (n === 2 ? 3 : i === 1 ? 0.6 : 4.4), y + (i === 2 ? 5.4 : 6.6)) : body(x, y); k.btn = b.btn; k.prev = b.prev; if (!i) k.ground = true; Object.assign(b, k); });
   w.lastCause = 'runner'; w.lastWho = w.who[0];
 }
 export function cloneWorld(w: World): World { return { ...w, who: [...w.who], falls: [...w.falls], got: [...w.got], bodies: w.bodies.map(b => ({ ...b })) }; }
@@ -78,7 +78,7 @@ function kite(w: World, L: Level, i: number, ev?: GameEvent[]) {
   const run = clamp(Math.abs(r.vx) / RUN.max, 0, 1), air = r.ground ? run : 1; k.speed += ((warm ? 1 : air) - k.speed) * (1 - (warm || air > k.speed ? 0.9 : 0.965));       // how well the wind carries it: the runner's speed, remembered for a moment
   const q = 0.3 + 0.7 * k.speed; k.stun = Math.max(0, k.stun - DT); k.tangle = Math.max(0, k.tangle - DT);
   // wind
-  const load = k.taut * (r.ground ? 0 : 1), want = (b & BTN.A) !== 0 && !(b & BTN.B), lifting = want && k.wind > 0;
+  k.load = r.ground ? 0 : Math.max(k.taut, k.load - DT * 1.3); const load = k.load, want = (b & BTN.A) !== 0 && !(b & BTN.B), lifting = want && k.wind > 0;
   if (lifting && !k.lift) ev?.push({ t: 'gust', b: i, x: k.x, y: k.y }); k.lift = lifting ? Math.min(1, k.lift + DT * 9) : Math.max(0, k.lift - DT * 7);
   if (warm) k.wind = Math.min(1, k.wind + 1.7 * DT); else if (lifting) k.wind = Math.max(0, k.wind - (load > 0.2 ? KITE.drain : KITE.drainFree) * DT); else k.wind = Math.min(1, k.wind + (r.ground ? KITE.idle + KITE.fill * run : r.wall > 0 ? 0.34 : 0) * DT);
   const diving = (b & BTN.B) !== 0 && k.stun <= 0; k.dive = diving ? Math.min(1, k.dive + DT * 7) : Math.max(0, k.dive - DT * 4);

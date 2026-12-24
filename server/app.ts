@@ -22,7 +22,7 @@ export async function startServer(o: { port: number; host?: string; dir?: string
       if (m.t === 'ping') { conn.send({ t: 'pong', c: Number(m.c) || 0 }); return; }
       if (m.t === 'join') {
         if (m.v !== PROTOCOL) { conn.send({ t: 'err', m: 'The game was updated. Refresh the page.' }); return; } if (room) return;
-        const name = String(m.name ?? '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 14) || 'Player', hue = Math.max(0, Math.min(5, Number(m.hue) | 0)), code = String(m.room ?? '').toUpperCase().slice(0, 4);
+        const name = String(m.name ?? '').replace(/[^\p{L}\p{M}\p{N} _.'-]/gu, '').trim().slice(0, 14) || 'Player', hue = Math.max(0, Math.min(5, Number(m.hue) | 0)), code = String(m.room ?? '').toUpperCase().slice(0, 4);
         if (code) { const r = rooms.get(code); if (!r) { conn.send({ t: 'err', m: 'That room does not exist any more.' }); return; } room = r; } else { if (rooms.size > 500) { conn.send({ t: 'err', m: 'The server is full. Try again later.' }); return; } const c = make(); room = new Room(c); rooms.set(c, room); }
         seat = room.join(conn, String(m.id ?? '').slice(0, 40) || Math.random().toString(36), name, hue); if (seat < 0) { conn.send({ t: 'err', m: 'That room is full.' }); room = null; } return;
       }

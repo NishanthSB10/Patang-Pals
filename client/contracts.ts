@@ -4,6 +4,8 @@ export interface Settings { name: string; hue: number; quality: Quality; vol: { 
 /** one hand on the arrows, one on Space and S. The second set is for two people on one keyboard. */
 export type Action = 'left' | 'right' | 'up' | 'down' | 'a' | 'b' | 'left2' | 'right2' | 'up2' | 'down2' | 'a2' | 'b2';
 export const DEFAULT_KEYS: Record<Action, string> = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', a: 'Space', b: 'KeyS', left2: 'KeyA', right2: 'KeyD', up2: 'KeyW', down2: 'KeyX', a2: 'KeyF', b2: 'KeyG' };
+/** The key for an action. On a shared keyboard S would sit under the second person's hand, so the first one uses the right Shift key unless you choose something else. */
+export const keyOf = (s: Settings, a: Action, shared = false): string => s.keys[a] ?? (shared && a === 'b' ? 'ShiftRight' : DEFAULT_KEYS[a]);
 /** The app as the menu and HUD see it. */
 export interface AppApi {
   settings: Settings; saveSettings(): void;
