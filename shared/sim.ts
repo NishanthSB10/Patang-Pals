@@ -3,10 +3,10 @@ import { LEVELS, crowAt, type Level } from './level';
 import { BTN, DT, HAND, K_R, R_H, R_HALF, type Body, type Cause, type GameEvent, type Input, type World } from './types';
 
 export const RUN = { max: 8.6, accel: 62, brake: 80, air: 30, jump: 11.8, up: 24, cut: 58, down: 34, hang: 25, fall: 23, coyote: 0.1, buffer: 0.13 };
-export const KITE = { steer: 34, drag: 2.35, g: 10, lift: 40, eff: [0, 0.97, 0.5], drain: 0.42, drainFree: 0.11, fill: 0.62, idle: 0.1, dive: 46, min: 3.2, max: 11, rest: 8.5, reel: 7.5, pay: 10 };
+export const KITE = { steer: 34, drag: 2.35, g: 10, lift: 40, eff: [0, 0.97, 0.6], drain: 0.42, drainFree: 0.11, fill: 0.62, idle: 0.1, dive: 46, min: 3.2, max: 11, rest: 8.5, reel: 7.5, pay: 10 };
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), approach = (x: number, to: number, d: number) => (x < to ? Math.min(to, x + d) : Math.max(to, x - d));
 
-const body = (x: number, y: number): Body => ({ x, y, vx: 0, vy: 0, btn: 0, prev: 0, face: 1, ground: false, coyote: 0, buf: 0, air: 0, wall: 0, hang: 0, len: KITE.rest, wind: 1, stun: 0, tangle: 0, dive: 0, lift: 0, taut: 0, pull: 0, speed: 0 });
+const body = (x: number, y: number): Body => ({ x, y, vx: 0, vy: 0, btn: 0, prev: 0, face: 1, ground: false, coyote: 0, buf: 0, air: 0, wall: 0, hang: 0, len: KITE.rest, wind: 1, stun: 0, tangle: 0, dive: 0, lift: 0, taut: 0, pull: 0, speed: 0, near: 0 });
 export function newWorld(players: number, level = 0): World {
   const kites = Math.max(1, players - 1), w: World = { tick: 0, phase: 'ready', phaseT: 0, level, who: [], bodies: [], cp: 0, time: 0, falls: [0, 0, 0], sweets: 0, got: [0, 0], lastCause: 'runner', lastWho: 0, rng: 1 };
   for (let i = 0; i <= kites; i++) { w.who.push(i); w.bodies.push(body(0, 0)); } place(w); return w;
@@ -101,8 +101,10 @@ function moveKite(w: World, L: Level, i: number, ev?: GameEvent[]) {
   if (k.stun <= 0) {
     for (const c of L.wires) if (k.x > c.x0 && k.x < c.x1 && Math.abs(k.y - wireY(c, k.x)) < K_R + 0.08) { hit(w, i, 1.15, 'wire'); k.vy = k.y > wireY(c, k.x) ? 7 : -6; k.vx = -k.vx * 0.4; ev?.push({ t: 'zap', b: i, x: k.x, y: k.y }); break; }
     for (const c of L.crows) { const [x, y] = crowAt(c, w.tick), dx = k.x - x, dy = k.y - y, d = Math.hypot(dx, dy); if (d < K_R + 0.55) { hit(w, i, 0.9, 'crow'); k.vx = dx / (d || 1) * 9; k.vy = dy / (d || 1) * 9; ev?.push({ t: 'crow', b: i, x: k.x, y: k.y }); break; } }
-    // two kites that touch get tangled
-    for (let j = 1; j < i; j++) { const o = w.bodies[j]; if (o.stun > 0 || o.tangle > 0 || k.tangle > 0) continue; const dx = k.x - o.x, dy = k.y - o.y, d = Math.hypot(dx, dy); if (d < K_R * 2) { hit(w, i, 0.85, 'tangle'); o.stun = 0.85; o.tangle = k.tangle = 2.2; const nx = d ? dx / d : 1, ny = d ? dy / d : 0; k.vx += nx * 7; k.vy += ny * 7; o.vx -= nx * 7; o.vy -= ny * 7; ev?.push({ t: 'tangle', b: i, x: (k.x + o.x) / 2, y: (k.y + o.y) / 2 }); } }
+    // two kites push each other away a little; crossing hard, or staying on top of each other, tangles the strings
+    for (let j = 1; j < i; j++) { const o = w.bodies[j], dx = k.x - o.x, dy = k.y - o.y, d = Math.hypot(dx, dy) || 0.01, nx = dx / d, ny = dy / d; if (d > 1.9) { k.near = Math.max(0, k.near - DT * 2); continue; }
+      const f = (1.9 - d) * 26 * DT; k.vx += nx * f; k.vy += ny * f; o.vx -= nx * f; o.vy -= ny * f; if (d > K_R * 1.9) continue; const v = Math.hypot(k.vx - o.vx, k.vy - o.vy); k.near += DT;
+      if (o.stun <= 0 && o.tangle <= 0 && k.tangle <= 0 && (v > 11 || k.near > 0.45)) { hit(w, i, 0.8, 'tangle'); o.stun = 0.8; o.tangle = k.tangle = 3; k.near = 0; k.vx += nx * 7; k.vy += ny * 7; o.vx -= nx * 7; o.vy -= ny * 7; ev?.push({ t: 'tangle', b: i, x: (k.x + o.x) / 2, y: (k.y + o.y) / 2 }); } }
   }
 }
 function hit(w: World, i: number, t: number, c: Cause) { w.bodies[i].stun = t; w.lastCause = c; w.lastWho = w.who[i]; }
@@ -132,9 +134,9 @@ function rules(w: World, L: Level, ev?: GameEvent[]) {
   if (r.ground) { let calm = true; for (let i = 1; i < w.bodies.length; i++) if (w.bodies[i].stun > 0) calm = false; if (calm) { w.lastCause = 'runner'; w.lastWho = w.who[0]; } }
   else if (w.lastCause === 'runner' && r.air > 0.9) for (let i = 1; i < w.bodies.length; i++) if (w.bodies[i].wind <= 0) { w.lastCause = 'wind'; w.lastWho = w.who[i]; }
   for (let i = 0; i < L.sweets.length; i++) { const g = i >> 4, bit = 1 << (i & 15); if (w.got[g] & bit) continue; const [x, y] = L.sweets[i]; for (let j = 0; j < w.bodies.length; j++) { const b = w.bodies[j], by = j ? b.y : b.y + 0.85; if (Math.abs(b.x - x) < 0.95 && Math.abs(by - y) < (j ? 0.95 : 1.25)) { w.got[g] |= bit; w.sweets++; ev?.push({ t: 'sweet', b: j, x, y }); break; } } }
-  if (r.y < L.killY || r.y < floorBelow(L, r.x) - 11) { w.falls[w.lastWho]++; ev?.push({ t: 'fall', seat: w.lastWho, cause: w.lastCause }); go(w, 'fall'); return; }
+  if (r.y < floorBelow(L, r.x) - 10) { w.falls[w.lastWho]++; ev?.push({ t: 'fall', seat: w.lastWho, cause: w.lastCause }); go(w, 'fall'); return; }
   if (r.ground && r.x > L.finish) { ev?.push({ t: 'done' }); go(w, 'done'); return; }
   if (r.ground) for (let c = L.checkpoints.length - 1; c > w.cp; c--) { const [x, y] = L.checkpoints[c]; if (r.x > x - 0.6 && r.y > y - 7) { w.cp = c; ev?.push({ t: 'checkpoint', i: c }, { t: 'swap' }); w.who.unshift(w.who.pop()!); for (const b of w.bodies) b.btn = b.prev = 0; for (let i = 1; i < w.bodies.length; i++) { w.bodies[i].stun = 0; w.bodies[i].wind = 1; } go(w, 'swap'); return; } }
 }
-/** lowest roof near x: falling 11 m below it is a fall, so nobody waits for the street */
-function floorBelow(L: Level, x: number) { let y = 99; for (const s of L.solids) if (s.kind === 'roof' && x > s.x0 - 14 && x < s.x1 + 14) y = Math.min(y, s.y1); return y === 99 ? 0 : y; }
+/** the lower one of the roofs left and right of x: once you are well below that, it is over, and nobody waits for the street */
+function floorBelow(L: Level, x: number) { let l = -1e9, a = 0, r = 1e9, b = 0; for (const s of L.solids) if (s.kind === 'roof') { if (s.x0 <= x && s.x1 > l) { l = s.x1; a = s.y1; } if (s.x1 >= x && s.x0 < r) { r = s.x0; b = s.y1; } } return r > 1e8 ? a : l < -1e8 ? b : Math.min(a, b); }

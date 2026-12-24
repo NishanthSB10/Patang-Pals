@@ -6,13 +6,13 @@ export interface Crow { x: number; y: number; ax: number; ay: number; w: number;
 export interface Draft { x0: number; x1: number; y0: number; y1: number }                  // warm air from a chimney: carries and refills the wind
 export interface Level {
   name: string; solids: Solid[]; bounces: Bounce[]; wires: Wire[]; crows: Crow[]; drafts: Draft[]; sweets: [number, number][];
-  checkpoints: [number, number][]; finish: number; killY: number; wind: number; x0: number; x1: number; tips: { x: number; runner: string; kite: string }[];
+  checkpoints: [number, number][]; finish: number; wind: number; x0: number; x1: number; tips: { x: number; runner: string; kite: string }[];
 }
 const STREET = -30;
 export const crowAt = (c: Crow, t: number): [number, number] => { const a = t / 60 * c.w + c.p; return [c.x + Math.cos(a) * c.ax, c.y + Math.sin(a) * c.ay]; };
 
 function make(name: string, build: (b: ReturnType<typeof tools>) => void): Level {
-  const l: Level = { name, solids: [], bounces: [], wires: [], crows: [], drafts: [], sweets: [], checkpoints: [], finish: 0, killY: -9, wind: 1.6, x0: 0, x1: 0, tips: [] };
+  const l: Level = { name, solids: [], bounces: [], wires: [], crows: [], drafts: [], sweets: [], checkpoints: [], finish: 0, wind: 1.6, x0: 0, x1: 0, tips: [] };
   build(tools(l)); const r = l.solids.filter(s => s.kind === 'roof'); l.x0 = Math.min(...r.map(s => s.x0)); l.x1 = Math.max(...r.map(s => s.x1)); return l;
 }
 function tools(l: Level) {
@@ -37,9 +37,9 @@ export const LEVELS: Level[] = [
     b.roof(-16, 14, 0); b.block(-16, -12.5, 0, 6.5); b.cp(-4, 0); b.tip(-4, 'Run. Your speed keeps the kite in the air.', 'Steer with the arrows. Stay ahead of your friend.');
     b.sweets([7, 7.5], [10, 9], [13, 7.5]);
     b.roof(18.5, 33, 0.6); b.block(25, 27.2, 0.6, 1.7, 'step'); b.sweets([16.2, 3.6]);
-    b.roof(37.6, 52, 1.8); b.block(44, 46.4, 1.8, 3.9, 'tank'); b.sweets([45.2, 5.4], [49, 10.5]); b.cp(49, 1.8);
+    b.roof(37.6, 52, 1.8); b.block(44, 46.4, 1.8, 3.9, 'tank'); b.sweets([45.2, 5.4], [49, 10.5]); b.cp(40.5, 1.8);
     // 2. first flight: too wide to jump
-    b.tip(49, 'Too wide to jump alone. Run, jump, and trust your kite.', 'When your friend jumps, hold Space and pull right.');
+    b.tip(40.5, 'Too wide to jump alone. Run, jump, and trust your kite.', 'When your friend jumps, hold Space and pull right.');
     b.roof(67, 81, 1.2); b.sweets([56, 9], [59.5, 10], [63, 9]); b.block(73, 74.6, 1.2, 2.3, 'step'); b.cp(77, 1.2);
     b.tip(77, 'Your turn to fly your friend across.', 'Runner now? Run up first: it fills the wind.');
     b.roof(96, 111, 2.4); b.sweets([85, 9.5], [88.5, 6], [92, 9.5]);
@@ -64,7 +64,7 @@ export const LEVELS: Level[] = [
     b.draft(259, 264.5, -30, 27); b.roof(267.5, 281, 18); b.sweets([262, 13], [262, 18], [262, 23]); b.cp(274, 18);
     // 9. the last glide
     b.tip(275, 'The last glide. Go!', 'Dive with S to win wind, then climb with Space.');
-    b.sweets([288, 24], [296, 20], [304, 16.5], [311, 18]); b.crow(300, 26, 5, 1.6, 0.9); b.draft(303, 307, -30, 13);
-    b.roof(318, 352, 5); b.finish(338);
+    b.sweets([288, 24], [296, 20], [304, 16.5], [311, 18]); b.crow(300, 26, 5, 1.6, 0.9); b.draft(299.5, 305.5, -30, 15);
+    b.roof(315.5, 352, 5); b.finish(338);
   }),
 ];

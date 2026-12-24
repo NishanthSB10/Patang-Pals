@@ -39,7 +39,7 @@ export class Bot {
       if (d && rise > -8) { const mid = (d.x0 + d.x1) / 2, inside = k.x > d.x0 && k.x < d.x1; if (k.x < d.x1 && (k.wind < 0.95 || r.y < next.y1 + 1 && next.y1 - here!.y1 > 5)) { tx = mid + (two ? (i === 1 ? -1.9 : 1.9) : 0); lift = !inside && r.vy < 1; if (inside && r.y < next.y1 + 2) lift = true; } else lift = r.vy < 0.5 && r.y < next.y1 + 5; }
       else lift = dx > -1 && (r.vy < (far ? 1.5 : 3) && r.y < next.y1 + (far ? Math.min(6, dx * 0.35) : 0.8));
       if (rise > 2 && dx < 3) { lift = true; tx = r.x + (two ? (i === 1 ? -1 : 2) : 0.8); }
-      if (dx < -1) lift = r.vy < -14;
+      if (dx > 0 && r.vy < -9) lift = true; if (dx < -1) lift = r.vy < -14;
     }
     for (const q of L.wires) if (k.x > q.x0 - 5 && k.x < q.x1 + 3) { const y = wireY(q, Math.max(q.x0, Math.min(q.x1, k.x))); if (k.y < y) ty = Math.min(ty, y - 1.5); }
     if (r.ground) for (const c of L.crows) { const [x, y] = crowAt(c, w.tick + 12); if (Math.hypot(k.x - x, k.y - y) < 2.4) { ty += k.y > y ? 3 : -3; tx -= 3; } }

@@ -5,7 +5,7 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export async function startServer(o: { port: number; host?: string; dir?: string }) {
   const rooms = new Map<string, Room>(), root = o.dir ? path.resolve(o.dir) : '';
   const srv = http.createServer((q, r) => {
-    const url = decodeURIComponent((q.url ?? '/').split('?')[0]); if (url === '/health') { r.end('ok'); return; } if (!root) { r.statusCode = 404; r.end(); return; }
+    let url = '/'; try { url = decodeURIComponent((q.url ?? '/').split('?')[0]); } catch { r.statusCode = 400; r.end(); return; } if (url === '/health') { r.end('ok'); return; } if (!root) { r.statusCode = 404; r.end(); return; }
     let f = path.join(root, path.normalize(url)); if (!f.startsWith(root + path.sep) && f !== root) { r.statusCode = 403; r.end(); return; } if (f === root || url.endsWith('/')) f = path.join(root, 'index.html');
     fs.stat(f, (e, s) => { if (e || !s.isFile()) { r.statusCode = 404; r.end('Not found'); return; } r.setHeader('content-type', MIME[path.extname(f)] ?? 'application/octet-stream'); r.setHeader('cache-control', url.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'); fs.createReadStream(f).pipe(r); });
   });

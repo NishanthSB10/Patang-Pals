@@ -9,7 +9,7 @@ export interface Body {
   // runner
   ground: boolean; coyote: number; buf: number; air: number; wall: number; hang: number;
   // kite
-  len: number; wind: number; stun: number; tangle: number; dive: number; lift: number; taut: number; pull: number; speed: number;
+  len: number; wind: number; stun: number; tangle: number; dive: number; lift: number; taut: number; pull: number; speed: number; near: number;
 }
 export type Phase = 'ready' | 'play' | 'fall' | 'swap' | 'done';
 export type Cause = 'runner' | 'kite' | 'wire' | 'crow' | 'tangle' | 'wind';
