@@ -32,7 +32,7 @@ export class Engine {
         if(fx>.5){ vec2 e = 1./res; vec3 n=tap(v+vec2(0,e.y)), s=tap(v-vec2(0,e.y)), w=tap(v-vec2(e.x,0)), q=tap(v+vec2(e.x,0)); vec3 L=vec3(.3,.59,.11); float l=dot(c,L), ln=dot(n,L), ls=dot(s,L), lw=dot(w,L), lq=dot(q,L), mx=max(l,max(max(ln,ls),max(lw,lq))), mn=min(l,min(min(ln,ls),min(lw,lq))); if(mx-mn>max(.06,mx*.14)) c = mix(c,(n+s+w+q)*.25,.45); }
         c += texture(b,v).rgb*.13; if(ray>0.) c += texture(r,v).rgb*vec3(1.,.72,.42)*ray*.34;
         c = film(c*1.62); float g = dot(c,vec3(.2126,.7152,.0722)); c = mix(vec3(g),c,1.13); c = mix(c, c*vec3(1.02,.985,.94)+vec3(.0,.004,.018), .55);
-        vec2 q = v-.5; c *= 1. - dot(q,q)*.42; c = mix(c, vec3(1.,.96,.88), flash); c *= 1.-dark; c = mix(c*12.92, 1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055, step(.0031308,c)); c += (h(v*res+time)-.5)/255.; o = vec4(c,1.); }`,
+        c = mix(c, c*c*(3.-2.*c), .26); vec2 q = v-.5; c *= 1. - dot(q,q)*.36; c = mix(c, vec3(1.,.96,.88), flash); c *= 1.-dark; c = mix(c*12.92, 1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055, step(.0031308,c)); c += (h(v*res+time)-.5)/255.; o = vec4(c,1.); }`,
       { t: { value: null }, b: { value: null }, r: { value: null }, res: { value: new THREE.Vector2() }, ray: { value: 0 }, flash: { value: 0 }, dark: { value: 0 }, time: { value: 0 }, fx: { value: 0 }, sun: { value: new THREE.Vector2() } });
     this.resize();
   }
