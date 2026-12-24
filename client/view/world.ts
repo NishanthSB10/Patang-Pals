@@ -1,7 +1,17 @@
-/** OWNER: WORLD. Placeholder. */
+/** The old walled city: sky, four rows of houses, the roofs you play on and everything that hangs, flies or burns there. Built once from the level data with a seeded random. */
 import * as THREE from 'three'; import type { Level } from '../../shared/level'; import type { Frame, ViewCtx, ViewModule } from './frame';
+import { Chunks, type Geo } from './world/geo'; import { materials } from './world/materials'; import { sky } from './world/sky'; import { PLAIN, city, groundLine } from './world/city'; import { lane, type Spots } from './world/lane'; import type { Kit } from './world/facade'; import { crows, drafts, gates, lines, sweets, wires, type Part } from './world/play'; import { lens, pigeons } from './world/life'; import { breathe } from './world/util';
 export async function createWorld(ctx: ViewCtx, level: Level, progress: (p: number) => void = () => {}): Promise<ViewModule> {
-  const g = new THREE.Group(), m = ['#4d63b8', '#d98a8a', '#d9a441', '#e8dcc4', '#c2674a'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
-  for (const s of level.solids) { const b = new THREE.Mesh(new THREE.BoxGeometry(s.x1 - s.x0, s.y1 - s.y0, 7), m[s.style % 5]); b.position.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, -1.5); b.castShadow = b.receiveShadow = true; g.add(b); } ctx.scene.add(g); progress(1);
-  return { update(_f: Frame) {}, dispose() { ctx.scene.remove(g); } };
+  const q = Math.max(0, Math.min(3, ctx.quality)), root = new THREE.Group(), geos: THREE.BufferGeometry[] = [], step = async (p: number) => { progress(p); await breathe(); };
+  root.matrixAutoUpdate = false; await step(0.02); const m = materials(ctx); await step(0.3); const base = groundLine(level), mid = base((level.x0 + level.x1) / 2); root.add(sky(ctx, m, level.x0, level.x1, mid)); await step(0.36);
+  // the lane, a stretch of 26 m at a time
+  const W = 26, x0 = level.x0 - 2, x1 = level.x1 + 2, g = new Chunks(x0, x1, W), p = new Chunks(x0, x1, W), s = new Chunks(x0, x1, W), who = new Chunks(x0, x1, W, true), ff = new Chunks(x0, x1, W), fp = new Chunks(x0, x1, W), kits: Kit[] = [], at = (x: number): Kit => { const i = Math.max(0, Math.min(Math.ceil((x1 - x0) / W) - 1, Math.floor((x - x0) / W))); return kits[i] ??= { g: g.at(x), p: p.at(x), s: s.at(x), who: who.at(x), f: ff.at(x), fp: fp.at(x) }; };
+  const spots: Spots = { pigeons: [] }, parts: Part[] = []; lane(level, at, q, spots); await step(0.55); parts.push(lines(level, at, m, q), wires(level, at, m), crows(level, m), drafts(level, at, m, q), sweets(level, ctx, m), gates(level, at, m, q), pigeons(spots.pigeons, m), lens(level, m, q)); await step(0.65);
+  const near = new Chunks(level.x0 - 60, level.x1 + 60, 40, false, PLAIN), far = new Chunks(level.x0 - 220, level.x1 + 220, 130, false, PLAIN); city(level, x => near.at(x), x => far.at(x), base, q); await step(0.85);
+  const add = (c: Chunks, mat: THREE.Material, cast: boolean, get: boolean, pad: number, order = 0) => { c.g.forEach((o?: Geo) => { if (!o || !o.ni) return; const geo = o.build(pad), mesh = new THREE.Mesh(geo, mat); geos.push(geo); mesh.castShadow = cast; mesh.receiveShadow = get; mesh.renderOrder = order; mesh.matrixAutoUpdate = false; root.add(mesh); }); };
+  add(g, m.plain, true, true, 0.6); add(p, m.paint, q > 1, true, 0.6); add(ff, m.plain, false, true, 0.6); add(fp, m.paint, false, true, 0.6); add(who, m.people, q > 0, true, 0.8); add(s, m.shade, false, false, 0, 5); await step(0.93); add(near, m.back, false, false, 0.6, 10); add(far, m.back, false, false, 0.6, 20); for (const o of parts) root.add(o.group); ctx.scene.add(root); let bx = -1e9; progress(1);
+  return {
+    update(f: Frame) { const b = base(f.camera.position.x); bx = bx < -1e8 || Math.abs(bx - b) > 12 ? b : bx + (b - bx) * Math.min(1, f.dt * 2); m.u.uBase.value = bx; for (const o of parts) o.update(f); },
+    dispose() { ctx.scene.remove(root); for (const o of geos) o.dispose(); for (const o of parts) o.dispose?.(); root.traverse(o => { const e = o as THREE.Mesh; if (e.isMesh && !geos.includes(e.geometry)) e.geometry.dispose(); }); m.dispose(); },
+  };
 }
