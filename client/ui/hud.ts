@@ -85,7 +85,7 @@ export class Hud {
       const m = rem * 4.2, out = sx < -metre * 0.4 || sx > W + metre * 0.4 || sy < -metre * 0.4 || (sy > H + metre * 1.7 && f.phase === 'play');
       if (i) {
         const wind = Math.max(0, Math.min(1, w.bodies[i].wind)), level = Math.round(wind * 80) / 80, low = wind < 0.28; if (level !== r.v) { r.v = level; r.bar.style.strokeDashoffset = String(LEN * (1 - level)); } if (low !== r.low) { r.low = low; r.m.el.classList.toggle('low', low); }
-        r.idle = wind > 0.97 ? r.idle + dt : 0; r.m.show(!out && r.idle < 0.5 && f.phase === 'play'); if (r.m.shown) r.m.to(sx, sy);
+        r.idle = wind > 0.97 ? r.idle + dt : 0; r.m.show(!out && r.idle < 0.5 && f.phase === 'play'); r.m.to(sx, sy);
       } else r.m.show(false);
       if (seat !== l.seat) { l.seat = seat; const t = f.names[seat] ?? ''; if (t !== l.text) { l.text = t; l.m.el.firstElementChild!.textContent = t; } tint(l.m.el as HTMLElement, f.hues[seat] ?? 0); }
       l.m.show(named && !out && this.lively > 0 && this.bannerT <= 0 && f.phase !== 'done' && !b.m.shown); if (l.m.shown) l.m.to(sx, i ? sy + metre * 1.15 + rem * 0.4 : sy + rem * 0.5);
