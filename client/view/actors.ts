@@ -1,6 +1,16 @@
-/** OWNER: ACTORS. Placeholder. */
-import * as THREE from 'three'; import { HUES, type Frame, type ViewCtx, type ViewModule } from './frame';
-export async function createActors(ctx: ViewCtx): Promise<ViewModule> {
-  const g = new THREE.Group(), run = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1, 6, 12), new THREE.MeshStandardMaterial()), kites = [0, 1].map(() => { const k = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })); k.rotation.z = Math.PI / 4; return k; }), lines = kites.map(() => new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: '#fff' }))); run.castShadow = true; lines.forEach(l => { l.frustumCulled = false; }); g.add(run, ...kites, ...lines); ctx.scene.add(g);
-  return { update(f: Frame) { const r = f.pose[0]; run.position.set(r.x, r.y + 0.8, 0); (run.material as THREE.MeshStandardMaterial).color.set(HUES[f.hues[f.world.who[0]] % 6].main); kites.forEach((k, i) => { const p = f.pose[i + 1]; k.visible = lines[i].visible = !!p; if (!p) return; k.position.set(p.x, p.y, 0); (k.material as THREE.MeshStandardMaterial).color.set(HUES[f.hues[f.world.who[i + 1]] % 6].main); const a = lines[i].geometry.attributes.position as THREE.BufferAttribute; a.setXYZ(0, r.x, r.y + 1.25, 0); a.setXYZ(1, p.x, p.y, 0); a.needsUpdate = true; }); }, dispose() { ctx.scene.remove(g); } };
+/** Everybody you play: the runner, the kites and the strings between them. */
+import type { Frame, ViewCtx, ViewModule } from './frame'; import { Runner } from './actors/runner'; import { Kite, kiteShapes } from './actors/kite'; import { Line } from './actors/string';
+export async function createActors(ctx: ViewCtx): Promise<ViewModule & { parts: { runner: Runner; kites: Kite[]; lines: Line[] } }> {
+  const runner = new Runner(ctx); await runner.load(); const shapes = kiteShapes(ctx.quality), kites = [1, 2].map(i => new Kite(ctx, i, shapes)), lines = [1, 2].map(i => new Line(ctx, i)); let time = 0, tick = -1, idle = 0, warmed = false;
+  return {
+    parts: { runner, kites, lines },
+    update(f: Frame) {
+      if (warmed) { warmed = false; runner.cool(); }
+      // nothing moves while the game is paused
+      idle = f.world.tick === tick ? idle + f.dt : 0; tick = f.world.tick; const dt = idle > 0.15 ? 0 : f.dt; time += dt; runner.update(f, dt, time);
+      for (let i = 0; i < 2; i++) { const on = i + 1 < f.pose.length; kites[i].group.visible = lines[i].mesh.visible = on; if (on) { kites[i].update(f, dt, time); lines[i].update(f, dt, time, runner, kites[i]); } }
+    },
+    warm() { warmed = true; runner.warm(); for (let i = 0; i < 2; i++) kites[i].group.visible = lines[i].mesh.visible = true; },
+    dispose() { runner.dispose(); kites.forEach(k => k.dispose()); lines.forEach(l => l.dispose()); shapes.sheet.dispose(); shapes.tail.dispose(); }
+  };
 }
